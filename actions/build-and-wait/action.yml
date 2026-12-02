@@ -26,21 +26,16 @@ runs:
         REF: ${{ inputs.ref }}
         WORKFLOW: ${{ inputs.workflow }}
       run: |
-        # margin for clock skew between the runner and GitHub
-        since="$(date -u -d '-30 seconds' +%Y-%m-%dT%H:%M:%SZ)"
-        gh workflow run "$WORKFLOW" --repo "$GITHUB_REPOSITORY" --ref "$REF"
+        # gh prints the run's URL. Searching for the run instead is unreliable: filtered run
+        # listings can lag behind by several minutes
+        url="$(gh workflow run "$WORKFLOW" --repo "$GITHUB_REPOSITORY" --ref "$REF" \
+          | grep -oE 'https://[^ ]+/actions/runs/[0-9]+' | head -n 1 || true)"
+        [ -n "$url" ] || { echo "::error::gh returned no $WORKFLOW run for $REF"; exit 1; }
+        id="${url##*/}"
 
-        # the dispatch API returns no run id
-        id=""
-        for _ in $(seq 1 30); do
-          sleep 10
-          id="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$WORKFLOW" \
-            --event workflow_dispatch --limit 20 --json databaseId,createdAt,headBranch \
-            | jq -r --arg ref "$REF" --arg since "$since" \
-              '[.[] | select(.headBranch == $ref and .createdAt >= $since)] | first | .databaseId // empty')"
-          [ -n "$id" ] && break
+        echo "Waiting for $url"
+        for _ in $(seq 1 12); do
+          gh run view "$id" --repo "$GITHUB_REPOSITORY" --json status > /dev/null 2>&1 && break
+          sleep 5
         done
-        [ -n "$id" ] || { echo "::error::No $WORKFLOW run appeared for $REF"; exit 1; }
-
-        echo "Waiting for https://github.com/$GITHUB_REPOSITORY/actions/runs/$id"
         gh run watch "$id" --repo "$GITHUB_REPOSITORY" --exit-status --compact --interval 30
