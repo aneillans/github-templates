@@ -34,8 +34,21 @@ runs:
         id="${url##*/}"
 
         echo "Waiting for $url"
-        for _ in $(seq 1 12); do
-          gh run view "$id" --repo "$GITHUB_REPOSITORY" --json status > /dev/null 2>&1 && break
-          sleep 5
+        # not gh run watch: it exits on any API error, and a new run can 404 even after an earlier read
+        # found it, because reads aren't consistent
+        failures=0
+        while true; do
+          if result="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" --jq '.status + " " + (.conclusion // "")')"; then
+            failures=0
+            status="${result%% *}"
+            conclusion="${result#* }"
+            [ "$status" = completed ] && break
+            echo "$status"
+          else
+            failures=$((failures + 1))
+            [ "$failures" -lt 10 ] || { echo "::error::Could not read $url"; exit 1; }
+          fi
+          sleep 15
         done
-        gh run watch "$id" --repo "$GITHUB_REPOSITORY" --exit-status --compact --interval 30
+        echo "Finished: $conclusion"
+        [ "$conclusion" = success ] || { echo "::error::$url finished with $conclusion"; exit 1; }
