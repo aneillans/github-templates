@@ -10,5 +10,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationId>test.templates.ios</ApplicationId>
     <ApplicationTitle>Template Test</ApplicationTitle>
+    <CodesignEntitlements>Entitlements.plist</CodesignEntitlements>
   </PropertyGroup>
 </Project>
