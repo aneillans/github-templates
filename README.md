@@ -293,8 +293,11 @@ TestFlight an App Store Connect API key with the App Manager role:
 `APPSTORE_ISSUER_ID`, `APPSTORE_KEY_ID` and `APPSTORE_PRIVATE_KEY` (the `.p8`
 contents). `CFBundleShortVersionString` takes only the version's
 major.minor.patch, so pre-release builds share their release's number and
-differ by `build_number`. Each iOS workload release needs one Xcode version;
-set `xcode_version` if the runner's default doesn't match.
+differ by `build_number`. Each iOS workload release builds only with one Xcode
+major.minor, so the template selects the one the workload names; the runner
+image must have it. The default runner, `xcode-27`, suits the .NET 10 and 11
+workloads that need Xcode 27; pass `runner: macos-26` for one that needs Xcode
+26. `xcode_version` overrides the selection.
 
 ## Versioning
 

@@ -114,9 +114,15 @@ jobs:
       package_name: TemplateTest
 
   ios:
+    strategy:
+      fail-fast: false
+      matrix:
+        dotnet: ["10.0.x", "11.0.x"]
     uses: ./.github/workflows/dotnet-ios.yml
     with:
+      dotnet_version: ${{ matrix.dotnet }}
       project: tests/dotnet-ios/TemplateTestIos.csproj
       version: 0.0.1+${{ github.run_number }}
       build_number: ${{ github.run_number }}
       package_name: TemplateTest
+      artifact_name: ios-ipa-dotnet-${{ matrix.dotnet }}

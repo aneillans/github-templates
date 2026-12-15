@@ -1,17 +1,8 @@
 namespace TemplateTestIos;
 
+// The window belongs to SceneDelegate: apps built with the iOS 27 SDK must use the scene lifecycle (MT7199).
 [Register("AppDelegate")]
 public class AppDelegate : UIApplicationDelegate
 {
-    public override UIWindow? Window { get; set; }
-
-    public override bool FinishedLaunching(UIApplication application, NSDictionary? launchOptions)
-    {
-        Window = new UIWindow(UIScreen.MainScreen.Bounds)
-        {
-            RootViewController = new UIViewController(),
-        };
-        Window.MakeKeyAndVisible();
-        return true;
-    }
+    public override bool FinishedLaunching(UIApplication application, NSDictionary? launchOptions) => true;
 }
