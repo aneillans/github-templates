@@ -19,7 +19,7 @@ on:
   workflow_call:
     inputs:
       project:
-        description: csproj to publish, or its directory
+        description: csproj to publish, or its directory. It must list ios-arm64 in RuntimeIdentifier or RuntimeIdentifiers for the configuration built
         required: true
         type: string
       version:
@@ -206,7 +206,16 @@ jobs:
             echo "uuid=$uuid"
           } >> "$GITHUB_OUTPUT"
 
-      # publish does its own restore, for the ios-arm64 runtime
+      # Restored apart from publish, as in the desktop templates: publish's --runtime is a global
+      # property, and in its own restore it would reach every referenced project, failing a locked
+      # restore of their RID-less lock files. So the project must list ios-arm64 itself
+      # (RuntimeIdentifier or RuntimeIdentifiers) for the configuration built.
+      - name: Restore
+        env:
+          PROJECT: ${{ inputs.project }}
+          CONFIGURATION: ${{ inputs.configuration }}
+        run: dotnet restore "$PROJECT" "-p:Configuration=$CONFIGURATION"
+
       - name: Publish
         env:
           PROJECT: ${{ inputs.project }}
@@ -229,7 +238,7 @@ jobs:
             sign_args=(-p:EnableCodeSigning=false)
           fi
           # ArchiveOnBuild makes an Xcode archive, which a CI build has no use for
-          dotnet publish "$PROJECT" --configuration "$CONFIGURATION" --runtime ios-arm64 \
+          dotnet publish "$PROJECT" --configuration "$CONFIGURATION" --runtime ios-arm64 --no-restore \
             -p:ArchiveOnBuild=false \
             "-p:Version=$VERSION" \
             "-p:ApplicationDisplayVersion=$SHORT_VERSION" \

@@ -4,6 +4,8 @@
     <!-- the SDK's own .NET version, so the self-test builds the same app on each SDK it runs -->
     <TargetFramework>net$(BundledNETCoreAppTargetFrameworkVersion)-ios</TargetFramework>
     <SupportedOSPlatformVersion>16.0</SupportedOSPlatformVersion>
+    <!-- dotnet-ios restores without a runtime, so the project names the device runtime itself -->
+    <RuntimeIdentifiers>ios-arm64</RuntimeIdentifiers>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationId>test.templates.ios</ApplicationId>
