@@ -55,9 +55,10 @@ on:
         required: false
         type: string
       runner:
+        description: macOS runner holding the Xcode the iOS workload needs. xcode-27 has Xcode 27 (arm64 only); macos-26 has Xcode 26.x
         required: false
         type: string
-        default: macos-26
+        default: xcode-27
       xcode_version:
         description: Xcode to select, e.g. 26.0, matching /Applications/Xcode_<version>.app on the runner (the newest patch release if it names only major.minor). Empty selects the version the installed iOS workload was built for
         required: false
@@ -148,7 +149,7 @@ jobs:
             [ -d "$a" ] && echo "$a"
           done | sort -V | tail -n 1)" || true
           if [ -z "$app" ]; then
-            echo "::error::No Xcode $wanted on this runner. Installed:"
+            echo "::error::No Xcode $wanted on this runner; pick a runner image that has it. Installed:"
             ls -d /Applications/Xcode_*.app
             exit 1
           fi

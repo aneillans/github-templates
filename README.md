@@ -295,7 +295,9 @@ contents). `CFBundleShortVersionString` takes only the version's
 major.minor.patch, so pre-release builds share their release's number and
 differ by `build_number`. Each iOS workload release builds only with one Xcode
 major.minor, so the template selects the one the workload names; the runner
-image must have it. `xcode_version` overrides that.
+image must have it. The default runner, `xcode-27`, suits the .NET 10 and 11
+workloads that need Xcode 27; pass `runner: macos-26` for one that needs Xcode
+26. `xcode_version` overrides the selection.
 
 ## Versioning
 
