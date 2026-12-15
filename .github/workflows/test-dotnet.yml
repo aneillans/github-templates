@@ -9,6 +9,7 @@ on:
       - "tests/dotnet/**"
       - "tests/dotnet-appimage/**"
       - "tests/dotnet-android/**"
+      - "tests/dotnet-ios/**"
   push:
     branches:
       - main
@@ -19,6 +20,7 @@ on:
       - "tests/dotnet/**"
       - "tests/dotnet-appimage/**"
       - "tests/dotnet-android/**"
+      - "tests/dotnet-ios/**"
   workflow_dispatch:
 
 permissions:
@@ -109,4 +111,12 @@ jobs:
       project: tests/dotnet-android
       version: 0.0.1+${{ github.run_number }}
       version_code: ${{ github.run_number }}
+      package_name: TemplateTest
+
+  ios:
+    uses: ./.github/workflows/dotnet-ios.yml
+    with:
+      project: tests/dotnet-ios/TemplateTestIos.csproj
+      version: 0.0.1+${{ github.run_number }}
+      build_number: ${{ github.run_number }}
       package_name: TemplateTest

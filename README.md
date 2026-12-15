@@ -37,6 +37,7 @@ one-line diff in the calling repo; github-templates never changes.
   dotnet-windows.yml            publish + Velopack Setup.exe and portable zip, unsigned, one runtime
   dotnet-macos.yml              publish + Velopack .app as Setup.pkg and portable zip, ad-hoc signed, one runtime
   dotnet-android.yml            publish APK + AAB, optionally signed, one project
+  dotnet-ios.yml                publish IPA, optionally App Store signed and sent to TestFlight, one project
   release-upload-assets.yml     attach build artifacts to a draft release
   cloudflare-worker-deploy.yml  wrangler deploy, one target
 actions/
@@ -54,6 +55,7 @@ tests/
   dotnet/        class library + xUnit tests, packable
   dotnet-appimage/  console app + vpk tool manifest, packed to an AppImage, a Windows installer and a macOS app
   dotnet-android/   minimal Android app, built unsigned
+  dotnet-ios/       minimal iOS app, built unsigned
 ```
 
 ## Self-tests
@@ -261,6 +263,38 @@ The environment needs `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`,
 `ANDROID_STORE_PASSWORD` and `ANDROID_KEY_PASSWORD`. Renaming the calling
 workflow file restarts `github.run_number`, and Play refuses a `versionCode` it
 has already seen.
+
+### iOS signing
+
+dotnet-ios builds an unsigned IPA unless `sign` is true, which proves the app
+compiles and AOTs without any secrets. Signed builds use an Apple Distribution
+certificate and an App Store provisioning profile; `testflight` then uploads
+the IPA to App Store Connect. As with Android, sign on tags only, from an
+environment limited to tags.
+
+```yaml
+  ios:
+    needs: version
+    uses: aneillans/github-templates/.github/workflows/dotnet-ios.yml@v1
+    with:
+      project: src/MyApp.iOS/MyApp.iOS.csproj
+      version: ${{ needs.version.outputs.version }}
+      build_number: ${{ github.run_number }}
+      package_name: MyApp
+      sign: ${{ github.ref_type == 'tag' }}
+      testflight: ${{ github.ref_type == 'tag' }}
+      environment: ${{ github.ref_type == 'tag' && 'release' || '' }}
+    secrets: inherit
+```
+
+The environment needs `APPLE_DISTRIBUTION_P12` (base64 `.p12`),
+`APPLE_DISTRIBUTION_P12_PASSWORD` and `IOS_PROVISIONING_PROFILE_BASE64`, and for
+TestFlight an App Store Connect API key with the App Manager role:
+`APPSTORE_ISSUER_ID`, `APPSTORE_KEY_ID` and `APPSTORE_PRIVATE_KEY` (the `.p8`
+contents). `CFBundleShortVersionString` takes only the version's
+major.minor.patch, so pre-release builds share their release's number and
+differ by `build_number`. Each iOS workload release needs one Xcode version;
+set `xcode_version` if the runner's default doesn't match.
 
 ## Versioning
 
