@@ -235,7 +235,9 @@ jobs:
               "-p:CodesignKeychain=$KEYCHAIN"
             )
           else
-            sign_args=(-p:EnableCodeSigning=false)
+            # Entitlements need a provisioning profile to grant them (MT7139), and an unsigned
+            # IPA can't carry them anyway
+            sign_args=(-p:EnableCodeSigning=false -p:CodesignEntitlements=)
           fi
           # ArchiveOnBuild makes an Xcode archive, which a CI build has no use for
           dotnet publish "$PROJECT" --configuration "$CONFIGURATION" --runtime ios-arm64 --no-restore \
