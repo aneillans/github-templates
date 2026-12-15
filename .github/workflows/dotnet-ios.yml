@@ -1,8 +1,9 @@
 name: .NET iOS (reusable)
 
-# Publishes one iOS project for ios-arm64 as an IPA, uploaded as the artifact ios-ipa. With sign false
-# the IPA is unsigned: it proves the app compiles and AOTs, but no device installs it until it's
-# re-signed. With sign true it's signed for App Store distribution, a missing secret fails the job,
+# Publishes one iOS project for ios-arm64 as an IPA, uploaded as the artifact ios-ipa unless
+# artifact_name says otherwise. Works with any .NET whose iOS workload has its Xcode on the runner,
+# as it selects that Xcode. With sign false the IPA is unsigned: it proves the app compiles and
+# AOTs, but no device installs it until it's re-signed. With sign true it's signed for App Store distribution, a missing secret fails the job,
 # and the signature is checked, so a release can't quietly ship unsigned. testflight uploads the
 # signed IPA to App Store Connect, from where it goes to TestFlight and App Review.
 # No Harden-Runner: its macOS agent isn't available on the community tier.
@@ -44,6 +45,11 @@ on:
         required: false
         type: boolean
         default: false
+      artifact_name:
+        description: Name of the uploaded artifact; must differ between jobs of one run
+        required: false
+        type: string
+        default: ios-ipa
       environment:
         description: GitHub Environment to run under (for environment-scoped secrets)
         required: false
@@ -53,7 +59,7 @@ on:
         type: string
         default: macos-26
       xcode_version:
-        description: Xcode to select, e.g. 26.6, matching /Applications/Xcode_<version>.app on the runner. Empty keeps the runner's default. Each iOS workload release needs one Xcode version; the build error names it
+        description: Xcode to select, e.g. 26.0, matching /Applications/Xcode_<version>.app on the runner (the newest patch release if it names only major.minor). Empty selects the version the installed iOS workload was built for
         required: false
         type: string
         default: ""
@@ -113,17 +119,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Select Xcode
-        env:
-          XCODE_VERSION: ${{ inputs.xcode_version }}
-        run: |
-          if [ -n "$XCODE_VERSION" ]; then
-            app="/Applications/Xcode_$XCODE_VERSION.app"
-            [ -d "$app" ] || { echo "::error::$app not on this runner:"; ls -d /Applications/Xcode*; exit 1; }
-            sudo xcode-select --switch "$app"
-          fi
-          xcodebuild -version
-
       - name: Setup .NET
         uses: aneillans/github-templates/actions/setup-dotnet-cache@v1
         with:
@@ -132,6 +127,33 @@ jobs:
 
       - name: Install iOS workload
         run: dotnet workload install ios
+
+      # The workload builds only with the Xcode major.minor it was made for, which it names in
+      # _RecommendedXcodeVersion; the runner's default Xcode is often a newer one
+      - name: Select Xcode
+        env:
+          XCODE_VERSION: ${{ inputs.xcode_version }}
+          PROJECT: ${{ inputs.project }}
+          CONFIGURATION: ${{ inputs.configuration }}
+        run: |
+          wanted="$XCODE_VERSION"
+          if [ -z "$wanted" ]; then
+            wanted="$(dotnet msbuild "$PROJECT" -getProperty:_RecommendedXcodeVersion \
+              "-p:Configuration=$CONFIGURATION" -p:RuntimeIdentifier=ios-arm64 | tr -d '[:space:]')"
+            [ -n "$wanted" ] || { echo "::error::Could not read the iOS workload's Xcode version; set xcode_version"; exit 1; }
+            echo "The iOS workload needs Xcode $wanted"
+          fi
+          # Xcode_26.0.app, or the newest patch such as Xcode_26.0.1.app
+          app="$(for a in "/Applications/Xcode_$wanted.app" /Applications/Xcode_"$wanted".[0-9]*.app; do
+            [ -d "$a" ] && echo "$a"
+          done | sort -V | tail -n 1)" || true
+          if [ -z "$app" ]; then
+            echo "::error::No Xcode $wanted on this runner. Installed:"
+            ls -d /Applications/Xcode_*.app
+            exit 1
+          fi
+          sudo xcode-select --switch "$app"
+          xcodebuild -version
 
       - name: Install signing certificate and profile
         if: inputs.sign
@@ -257,7 +279,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
-          name: ios-ipa
+          name: ${{ inputs.artifact_name }}
           path: ${{ steps.collect.outputs.ipa }}
           if-no-files-found: error
 
