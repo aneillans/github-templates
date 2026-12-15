@@ -267,7 +267,9 @@ has already seen.
 ### iOS signing
 
 dotnet-ios builds an unsigned IPA unless `sign` is true, which proves the app
-compiles and AOTs without any secrets. Signed builds use an Apple Distribution
+compiles and AOTs without any secrets. The project must list `ios-arm64` in
+`RuntimeIdentifier` or `RuntimeIdentifiers`: the template restores without a
+runtime, so referenced projects' lock files stay RID-less. Signed builds use an Apple Distribution
 certificate and an App Store provisioning profile; `testflight` then uploads
 the IPA to App Store Connect. As with Android, sign on tags only, from an
 environment limited to tags.
